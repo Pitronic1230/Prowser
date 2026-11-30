@@ -112,7 +112,7 @@ namespace Prowser
                 {
                     CurrentBrowser?.CoreWebView2.NavigationCompleted -= OnLoaded;
                     if (e.IsSuccess)
-                        SendToJS("settingsJson", json); // HACK: Почему-то message == undefinded в 
+                        SendToJS("settingsJson", json); 
                 }
 
                 CurrentBrowser.CoreWebView2.NavigationCompleted += OnLoaded;
