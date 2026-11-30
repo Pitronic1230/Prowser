@@ -1,22 +1,20 @@
-﻿using System;
+﻿using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
-using System.Diagnostics;
 using System.IO;
-using System.Runtime.InteropServices;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Text.Json;
-using Microsoft.Web.WebView2.Core;
 
 
 namespace Prowser
 {
     public partial class MainWindow
-	{
+    {
+        // Path to settings tab
         readonly string settingsPath = Path.GetFullPath("./Settings/settings.html");
 
-        //Events
+        //Func for fast message to JS
         void SendToJS(string type, object data)
         {
             if (CurrentBrowser != null)
@@ -75,7 +73,7 @@ namespace Prowser
                 if (string.IsNullOrWhiteSpace(pageTitle))
                     title.Text = "Новая вкладка";
                 else if (pageTitle.Length > 15)
-                    title.Text = pageTitle[..15] +"...";
+                    title.Text = pageTitle[..15] + "...";
 
                 if (Tabs.SelectedItem == tab)
                     UpdateAddressBar();
@@ -86,83 +84,50 @@ namespace Prowser
 
             await browser.EnsureCoreWebView2Async();
 
-
             browser.Source = new Uri(address);
         }
 
         private async void NewTab_Click(object sender, RoutedEventArgs e) => await CreateTab();
 
+        // Button to open settings
         private async void Settings_Click(object sender, RoutedEventArgs e)
         {
             await CreateTab(settingsPath);
 
             if (CurrentBrowser != null)
             {
-                const string settingsJsonPath = "Settings/settings.json";
-                if (!File.Exists(settingsJsonPath)) File.WriteAllText(settingsJsonPath, "default-light.css");
+                const string settingsJsonPath = "Settings/settings.json"; // Path for saving settings
+                if (!File.Exists(settingsJsonPath)) File.WriteAllText(settingsJsonPath, "default-light.css"); // Checl setting json
 
+                // Text for serializing
                 string json = File.ReadAllText(settingsJsonPath);
 
+                Print("Json: " + json); // All Print funs is temporary. Just for testings. Full debug console im do on final or when project begin hard
 
-                Print("Json: " + json);
+                CurrentBrowser.CoreWebView2.WebMessageReceived += MainWindow_WebMessageReceived; // Attach event for receive messages from JS
 
-                CurrentBrowser.CoreWebView2.WebMessageReceived += MainWindow_WebMessageReceived;
-
-                void OnLoaded(object? sender, CoreWebView2NavigationCompletedEventArgs e)
+                void OnLoaded(object? sender, CoreWebView2NavigationCompletedEventArgs e) // When settings tab is loaded. It important. Im novice and async is so hard to my understand so im ask chatGPT for help. Sorry
                 {
-                    CurrentBrowser?.CoreWebView2.NavigationCompleted -= OnLoaded;
+                    CurrentBrowser?.CoreWebView2.NavigationCompleted -= OnLoaded; // Save from duplicate attaches 
                     if (e.IsSuccess)
-                        SendToJS("settingsJson", json); 
+                        SendToJS("settingsJson", json);
                 }
 
-                CurrentBrowser.CoreWebView2.NavigationCompleted += OnLoaded;
+                CurrentBrowser.CoreWebView2.NavigationCompleted += OnLoaded; // Attach event only when page is loaded
             }
 
+            UpdateAddressBar(); // Update for change page title
         }
 
         private async void MainWindow_WebMessageReceived(object? sender, Microsoft.Web.WebView2.Core.CoreWebView2WebMessageReceivedEventArgs e)
         {
-            //string message = e.TryGetWebMessageAsString();
-
-
-            //if (message == "JS ready")
-            //{
-            //    if (CurrentBrowser != null)
-            //    {
-            //        string[] stylesFiles = Directory.GetFiles(Path.GetFullPath("./Settings/themes"));
-            //        List<string> stylesPaths = [];
-
-            //        if (File.Exists(settingsPath)) // Settings site
-            //        {
-            //            foreach (var styleFile in stylesFiles)
-            //            { 
-            //                stylesPaths?.Add(styleFile);
-            //                CurrentBrowser.CoreWebView2.PostWebMessageAsString(styleFile);
-            //            }
-            //        } else FileDoesntExistMessage("settings.html (главный файл страницы настроек)");
-
-            //    } else Print("CurrentBrowser is null");
-            //}
-
-            //Print("message: " + message);
-            //string settingsJsonPath = "Settings/settings.json";
-            //string json = JsonSerializer.Serialize(message);
-            //File.WriteAllText(settingsJsonPath, json);
-            //Print("settings JSON: " + File.ReadAllText(settingsJsonPath));
-
-
-
-
-
-
-            // test of JSON
-
+            // Get message from JS and parse to separate type and data
             using JsonDocument json = JsonDocument.Parse(e.WebMessageAsJson);
             string type = json.RootElement.GetProperty("type").GetString() ?? "";
 
             switch (type)
             {
-                case "JS ready":
+                case "JS ready": // If JS tell "JS ready" C# tell JS theme files to load themeSelector options
                     if (CurrentBrowser != null)
                     {
                         string[] stylesFiles = Directory.GetFiles(Path.GetFullPath("./Settings/themes"));
@@ -171,17 +136,18 @@ namespace Prowser
                         {
                             foreach (var styleFile in stylesFiles)
                                 CurrentBrowser.CoreWebView2.PostWebMessageAsString(styleFile);
-                        } else FileDoesntExistMessage("settings.html (главный файл страницы настроек)");
+                        } else FileDoesntExistMessage("settings.html (main file for settings tab)");
                     } else Print("CurrentBrowser is null");
 
                     break;
-                case "selectedTheme":
+                case "selectedTheme": // Gain selected theme for save in setting.json and use this theme in future settings open
                     var data = json.RootElement.GetProperty("data");
                     File.WriteAllText("Settings/settings.json", JsonSerializer.Serialize(data));
                     Print($"data: {data}");
                     break;
             }
         }
+
 
         private void Go_Click(object sender, RoutedEventArgs e)
         {
@@ -211,7 +177,7 @@ namespace Prowser
             }
 
             browser.Source = new Uri("https://www.google.com/search?q=" + Uri.EscapeDataString(address));
-        }
+        } // "Go" button
 
         private void Back_Click(object sender, RoutedEventArgs e)
         {
@@ -227,7 +193,7 @@ namespace Prowser
 
         private void Reload_Click(object sender, RoutedEventArgs e) => CurrentBrowser?.Reload();
 
-        private void UpdateAddressBar() => AddressBar.Text = CurrentBrowser?.Source?.ToString() ?? "";
+        private void UpdateAddressBar() => AddressBar.Text = CurrentBrowser?.Source?.ToString() ?? ""; // Just for fast rename page
 
         private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
@@ -235,7 +201,7 @@ namespace Prowser
                 return;
 
             UpdateAddressBar();
-        }
+        } // On select other page
 
         private void Address_Click(object sender, KeyEventArgs e) { if (e.Key == Key.Enter) Go_Click(sender, e); } // Enter for address
     }
