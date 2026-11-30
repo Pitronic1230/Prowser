@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <link rel="stylesheet" href="settings.css">
+    <link id="imported-theme" rel="stylesheet" href="settings.css">
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Настройки</title>
+</head>
+<body class="settings">
+    <header>
+        <h1>Настройки (недоделано)</h1>
+        
+        <button class="save-settings">Сохранить</button>
+    </header>
+
+    <hr />
+
+    <div>
+        <fieldset class="settings-themes">
+            <legend>Темы</legend>
+
+            <div class="settings-themes-Selector">
+                <label>Тема:</label>
+                <select id="themeSelector" onchange="ThemeSelector_Change()"></select>
+            </div>
+            
+            <div class="settings-themes-actionButtons">
+                <button class="create-button">Создать</button>
+                <button>Экспорт</button>
+                <button>Импорт</button>
+            </div>
+        </fieldset>
+    </div>
+    
+    <fieldset class="tabs">
+        <legend>Вкладки</legend>
+        
+        <div class="tabs-saves">
+            <label>Сохранять вкладки при выходе:</label>
+            <div class="tabs-saves-switcher">
+                <input type="radio" name="TabSaveRadio" checked/>Нет
+                <input type="radio" name="TabSaveRadio"/>Да
+            </div>
+        </div>
+    </fieldset>
+
+<hr>
+
+<footer>
+    <label id="PROWSER_VERSION"></label>  
+</footer>
+
+<script src="settings.js"></script>
+</body>
+</html>
